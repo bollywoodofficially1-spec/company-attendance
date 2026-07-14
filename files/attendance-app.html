@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Attendance</title>
+
+<!-- Installable app support (Android + iOS) -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2f6f5e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Attendance">
+<style>
+  :root{
+    --ink:#1b2521;
+    --paper:#f6f5f1;
+    --card:#ffffff;
+    --line:#e4e2da;
+    --teal:#2f6f5e;
+    --teal-dark:#234f43;
+    --amber:#c1792f;
+    --red:#b0473f;
+    --muted:#6b7570;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+  }
+  .app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+  header{
+    padding:22px 20px 16px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand .mark{
+    width:34px;height:34px;border-radius:10px;background:var(--teal);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px;
+  }
+  .brand .name{font-weight:800;font-size:17px;letter-spacing:-0.01em;}
+  .mode-toggle{
+    display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;
+  }
+  .mode-toggle button{
+    border:none;background:transparent;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;
+    color:var(--muted);cursor:pointer;
+  }
+  .mode-toggle button.active{background:var(--ink);color:#fff;}
+
+  main{flex:1;padding:4px 20px 40px;display:flex;flex-direction:column;gap:16px;}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;
+  }
+  .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800;margin:0 0 6px;}
+  h1{font-size:22px;margin:0 0 4px;letter-spacing:-0.02em;}
+  p.sub{color:var(--muted);font-size:14px;margin:0 0 18px;line-height:1.5;}
+
+  input[type=text]{
+    width:100%;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;
+    font-size:16px;background:var(--paper);color:var(--ink);
+  }
+  input[type=text]:focus{outline:none;border-color:var(--teal);}
+
+  label.field-label{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:block;margin:14px 0 6px;}
+  label.field-label:first-child{margin-top:0;}
+
+  button.primary{
+    width:100%;padding:15px;border:none;border-radius:12px;background:var(--teal);color:#fff;
+    font-size:15px;font-weight:800;cursor:pointer;margin-top:16px;transition:background .15s;
+  }
+  button.primary:active{background:var(--teal-dark);}
+  button.primary:disabled{background:#c7cbc7;cursor:not-allowed;}
+  button.ghost{
+    width:100%;padding:14px;border:1.5px solid var(--line);border-radius:12px;background:transparent;
+    color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;margin-top:10px;
+  }
+  button.small{
+    padding:8px 14px;border-radius:9px;border:1.5px solid var(--line);background:var(--paper);
+    font-size:12px;font-weight:700;cursor:pointer;color:var(--ink);
+  }
+
+  .cam-wrap{position:relative;border-radius:14px;overflow:hidden;background:#111;aspect-ratio:3/4;}
+  .cam-wrap video, .cam-wrap canvas, .cam-wrap img{width:100%;height:100%;object-fit:cover;display:block;}
+  .cam-frame{position:absolute;inset:0;border:3px solid rgba(255,255,255,.35);border-radius:14px;pointer-events:none;}
+
+  .status-pill{
+    display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;
+  }
+  .pill-present{background:#e4f2ec;color:var(--teal-dark);}
+  .pill-late{background:#f7ead9;color:var(--amber);}
+  .pill-off{background:#eae7f5;color:#5c4e91;}
+  .pill-absent{background:#f8e2e0;color:var(--red);}
+
+  .result-time{font-size:44px;font-weight:800;letter-spacing:-0.03em;margin:6px 0 2px;}
+
+  .divider{height:1px;background:var(--line);margin:18px 0;}
+
+  .id-chip{
+    display:flex;align-items:center;justify-content:space-between;background:var(--paper);
+    border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;
+  }
+  .id-chip .who{display:flex;align-items:center;gap:10px;}
+  .id-chip img{width:38px;height:38px;border-radius:9px;object-fit:cover;}
+  .id-chip .who div b{font-size:14px;}
+  .id-chip .who div span{font-size:12px;color:var(--muted);}
+  .id-chip button{background:none;border:none;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;}
+
+  .msg{font-size:13px;padding:10px 14px;border-radius:10px;margin-top:12px;}
+  .msg-error{background:#f8e2e0;color:var(--red);}
+  .msg-info{background:#eef4f1;color:var(--teal-dark);}
+
+  /* Admin */
+  .admin-login{display:flex;flex-direction:column;gap:10px;}
+  table.emp-table{width:100%;border-collapse:collapse;font-size:13px;}
+  table.emp-table th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:6px 8px;border-bottom:1.5px solid var(--line);}
+  table.emp-table td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  .row-photo{width:32px;height:32px;border-radius:8px;object-fit:cover;}
+  .tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--paper);}
+  .edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .edit-grid input, .edit-grid select{
+    width:100%;padding:9px 10px;border:1.5px solid var(--line);border-radius:9px;font-size:13px;background:var(--paper);
+  }
+  .emp-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;}
+  .emp-card .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .emp-card .head .who{display:flex;gap:10px;align-items:center;}
+  .emp-card .head img{width:36px;height:36px;border-radius:9px;object-fit:cover;background:#ddd;}
+  .actions-row{display:flex;gap:8px;margin-top:10px;}
+  .actions-row button{flex:1;}
+  select.month-picker{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;font-size:14px;background:var(--paper);}
+  .att-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;}
+  .att-row .l{color:var(--muted);}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:24px 0;}
+  .spinner{display:inline-block;width:16px;height:16px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:6px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="mark">A</div>
+      <div class="name">Attendance</div>
+    </div>
+    <div class="mode-toggle">
+      <button id="tabEmp" class="active">Employee</button>
+      <button id="tabAdmin">Admin</button>
+    </div>
+  </header>
+
+  <main id="main"></main>
+</div>
+
+<script>
+/* =========================================================
+   CONFIGURE THIS: paste your deployed Apps Script Web App URL
+   ========================================================= */
+const API_URL = 'https://script.google.com/macros/s/AKfycbyO3eHcVQGEKnPc8N-r4rNgIPSCvIEbH4Tmnz_ZtwY83_3h9B2FRFt9p3s5xJK9rr7aBQ/exec';
+
+const $ = (sel, root=document) => root.querySelector(sel);
+const main = $('#main');
+let currentTab = 'employee';
+let stream = null;
+let capturedPhoto = null; // base64
+let currentEmployee = null; // {id, name, photoUrl, exists}
+let adminPasscode = sessionStorage.getItem('adminPasscode') || null;
+
+$('#tabEmp').onclick = () => switchTab('employee');
+$('#tabAdmin').onclick = () => switchTab('admin');
+
+function switchTab(tab){
+  currentTab = tab;
+  $('#tabEmp').classList.toggle('active', tab==='employee');
+  $('#tabAdmin').classList.toggle('active', tab==='admin');
+  stopCamera();
+  if(tab==='employee') renderEmployeeHome(); else renderAdmin();
+}
+
+async function api(action, payload={}){
+  const res = await fetch(API_URL, {
+    method:'POST',
+    body: JSON.stringify({action, ...payload})
+  });
+  return res.json();
+}
+
+// ---------- CAMERA ----------
+async function startCamera(videoEl){
+  stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user', width:480, height:640 }, audio:false });
+  videoEl.srcObject = stream;
+  await videoEl.play();
+}
+function stopCamera(){
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+}
+function captureFrame(videoEl){
+  const canvas = document.createElement('canvas');
+  canvas.width = videoEl.videoWidth; canvas.height = videoEl.videoHeight;
+  canvas.getContext('2d').drawImage(videoEl,0,0);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+// ---------- EMPLOYEE FLOW ----------
+function renderEmployeeHome(){
+  const savedId = localStorage.getItem('empId');
+  main.innerHTML = `
+    <div class="card">
+      <p class="eyebrow">Mark your presence</p>
+      <h1>${savedId ? 'Welcome back' : "What's your Employee ID?"}</h1>
+      <p class="sub">${savedId ? 'Confirm it\\'s you, then check in or out.' : 'Enter the ID your admin gave you.'}</p>
+      ${savedId ? `
+        <div class="id-chip">
+          <div class="who"><img id="chipPhoto" src="" style="display:none"><div><b>ID: ${savedId}</b><br><span id="chipName">Loading…</span></div></div>
+          <button id="notMe">Not me</button>
+        </div>
+        <button class="primary" id="goCapture">Continue with camera</button>
+      ` : `
+        <label class="field-label">Employee ID</label>
+        <input type="text" id="idInput" inputmode="numeric" placeholder="e.g. 01" maxlength="12">
+        <button class="primary" id="idContinue">Continue</button>
+      `}
+      <div id="empMsg"></div>
+    </div>
+  `;
+
+  if(savedId){
+    api('checkEmployee',{id:savedId}).then(r=>{
+      if(r.success && r.exists){
+        currentEmployee = {...r.employee, exists:true};
+        $('#chipName').textContent = r.employee.name + (r.employee.department && r.employee.department!=='Unassigned' ? ' · '+r.employee.department : '');
+        if(r.employee.photoUrl){ const img=$('#chipPhoto'); img.src=r.employee.photoUrl; img.style.display='block'; }
+      } else {
+        $('#chipName').textContent = 'Not registered yet';
+      }
+    });
+    $('#notMe').onclick = () => { localStorage.removeItem('empId'); renderEmployeeHome(); };
+    $('#goCapture').onclick = () => renderCaptureForAttendance(savedId);
+  } else {
+    $('#idContinue').onclick = async () => {
+      const id = $('#idInput').value.trim();
+      if(!id){ showMsg('empMsg','Please enter your Employee ID.'); return; }
+      localStorage.setItem('empId', id);
+      const r = await api('checkEmployee',{id});
+      if(r.success && r.exists && r.employee.photoUrl){
+        renderCaptureForAttendance(id);
+      } else {
+        renderRegister(id);
+      }
+    };
+  }
+}
+
+function showMsg(id, text, type='error'){
+  $('#'+id).innerHTML = `<div class="msg msg-${type==='error'?'error':'info'}">${text}</div>`;
+}
+
+function renderRegister(id){
+  main.innerHTML = `
+    <div class="card">
+      <p class="eyebrow">One-time setup · ID ${id}</p>
+      <h1>Take your profile photo</h1>
+      <p class="sub">This is used as your attendance record photo. No password needed.</p>
+      <label class="field-label">Your name</label>
+      <input type="text" id="nameInput" placeholder="Full name">
+      <label class="field-label" style="margin-top:14px;">Selfie</label>
+      <div class="cam-wrap" id="camWrap">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="cam-frame"></div>
+      </div>
+      <button class="primary" id="shotBtn">Capture photo</button>
+      <button class="ghost" id="backBtn">Cancel</button>
+      <div id="regMsg"></div>
+    </div>
+  `;
+  const video = $('#video');
+  startCamera(video).catch(()=>showMsg('regMsg','Camera access denied. Please allow camera permission.'));
+
+  $('#shotBtn').onclick = async () => {
+    if(!capturedPhoto){
+      capturedPhoto = captureFrame(video);
+      stopCamera();
+      $('#camWrap').innerHTML = `<img src="${capturedPhoto}">`;
+      $('#shotBtn').textContent = 'Save profile';
+      $('#backBtn').textContent = 'Retake';
+      return;
+    }
+    const name = $('#nameInput').value.trim();
+    $('#shotBtn').disabled = true;
+    $('#shotBtn').innerHTML = '<span class="spinner"></span>Saving…';
+    const r = await api('registerEmployee', { id, name, photo: capturedPhoto });
+    capturedPhoto = null;
+    if(r.success){ renderCaptureForAttendance(id); }
+    else { showMsg('regMsg', r.message || 'Something went wrong.'); $('#shotBtn').disabled=false; $('#shotBtn').textContent='Save profile'; }
+  };
+  $('#backBtn').onclick = () => {
+    if(capturedPhoto){ capturedPhoto=null; renderRegister(id); }
+    else { localStorage.removeItem('empId'); renderEmployeeHome(); }
+  };
+}
+
+function renderCaptureForAttendance(id){
+  main.innerHTML = `
+    <div class="card">
+      <p class="eyebrow">ID ${id}</p>
+      <h1>Ready to mark attendance</h1>
+      <p class="sub">Take a quick selfie to check in or out.</p>
+      <div class="cam-wrap" id="camWrap">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="cam-frame"></div>
+      </div>
+      <button class="primary" id="shotBtn">Capture selfie</button>
+      <button class="ghost" id="switchBtn">Switch employee</button>
+      <div id="attMsg"></div>
+    </div>
+  `;
+  const video = $('#video');
+  startCamera(video).catch(()=>showMsg('attMsg','Camera access denied. Please allow camera permission.'));
+
+  $('#switchBtn').onclick = () => { localStorage.removeItem('empId'); renderEmployeeHome(); };
+
+  $('#shotBtn').onclick = async () => {
+    if(!capturedPhoto){
+      capturedPhoto = captureFrame(video);
+      stopCamera();
+      $('#camWrap').innerHTML = `<img src="${capturedPhoto}">`;
+      $('#shotBtn').textContent = 'Confirm & mark attendance';
+      $('#switchBtn').textContent = 'Retake';
+      $('#switchBtn').onclick = () => { capturedPhoto=null; renderCaptureForAttendance(id); };
+      return;
+    }
+    $('#shotBtn').disabled = true;
+    $('#shotBtn').innerHTML = '<span class="spinner"></span>Marking…';
+    const r = await api('markAttendance', { id, photo: capturedPhoto });
+    capturedPhoto = null;
+    if(r.success){ renderResult(id, r); }
+    else { showMsg('attMsg', r.message || 'Something went wrong.'); $('#shotBtn').disabled=false; $('#shotBtn').textContent='Confirm & mark attendance'; }
+  };
+}
+
+function renderResult(id, r){
+  const pillClass = r.status==='Late' ? 'pill-late' : (r.status && r.status.indexOf('Off')>-1 ? 'pill-off' : 'pill-present');
+  main.innerHTML = `
+    <div class="card" style="text-align:center;">
+      <p class="eyebrow">${r.type==='checkin' ? 'Checked in' : 'Checked out'}</p>
+      <div class="result-time">${r.time}</div>
+      ${r.status ? `<span class="status-pill ${pillClass}">${r.status}</span>` : ''}
+      <div class="divider"></div>
+      <button class="ghost" id="doneBtn">Done</button>
+    </div>
+  `;
+  $('#doneBtn').onclick = () => renderEmployeeHome();
+}
+
+// ---------- ADMIN FLOW ----------
+function renderAdmin(){
+  if(!adminPasscode){ renderAdminLogin(); return; }
+  renderAdminDashboard();
+}
+
+function renderAdminLogin(){
+  main.innerHTML = `
+    <div class="card admin-login">
+      <p class="eyebrow">Admin access</p>
+      <h1>Enter passcode</h1>
+      <p class="sub">Set in your Apps Script (default 1234 until changed).</p>
+      <input type="text" id="passInput" placeholder="Passcode" style="letter-spacing:2px;">
+      <button class="primary" id="loginBtn">Unlock admin panel</button>
+      <div id="loginMsg"></div>
+    </div>
+  `;
+  $('#loginBtn').onclick = async () => {
+    const p = $('#passInput').value.trim();
+    const r = await api('adminLogin', {passcode:p});
+    if(r.success){ adminPasscode = p; sessionStorage.setItem('adminPasscode', p); renderAdminDashboard(); }
+    else showMsg('loginMsg','Incorrect passcode.');
+  };
+}
+
+let allEmployees = [];
+let adminView = 'employees'; // employees | attendance
+
+function renderAdminDashboard(){
+  main.innerHTML = `
+    <div class="card" style="padding:14px;">
+      <div class="mode-toggle" style="width:100%;justify-content:space-between;">
+        <button id="viewEmp" class="${adminView==='employees'?'active':''}" style="flex:1;">Employees</button>
+        <button id="viewAtt" class="${adminView==='attendance'?'active':''}" style="flex:1;">Attendance</button>
+      </div>
+    </div>
+    <div id="adminBody"></div>
+  `;
+  $('#viewEmp').onclick = () => { adminView='employees'; renderAdminDashboard(); };
+  $('#viewAtt').onclick = () => { adminView='attendance'; renderAdminDashboard(); };
+  if(adminView==='employees') renderEmployeeList(); else renderAttendanceView();
+}
+
+async function renderEmployeeList(){
+  const body = $('#adminBody');
+  body.innerHTML = `<div class="card"><p class="empty">Loading employees…</p></div>`;
+  const r = await api('getEmployees', {passcode:adminPasscode});
+  if(!r.success){ body.innerHTML = `<div class="card"><p class="empty">Session expired. <a href="#" id="relogin">Log in again</a></p></div>`; $('#relogin').onclick=(e)=>{e.preventDefault();adminPasscode=null;sessionStorage.removeItem('adminPasscode');renderAdmin();}; return; }
+  allEmployees = r.employees;
+
+  body.innerHTML = `
+    <div class="card">
+      <p class="eyebrow">${allEmployees.length} employees</p>
+      <h1>Manage team</h1>
+      <div id="empList"></div>
+    </div>
+  `;
+  const list = $('#empList');
+  if(allEmployees.length===0){ list.innerHTML = `<p class="empty">No employees yet. They'll appear here once they self-register with their Employee ID.</p>`; return; }
+
+  list.innerHTML = allEmployees.map(e => `
+    <div class="emp-card" data-id="${e.id}">
+      <div class="head">
+        <div class="who">
+          <img src="${e.photoUrl||''}" onerror="this.style.background='#ddd'">
+          <div><b>${e.name}</b><br><span style="font-size:12px;color:var(--muted)">ID ${e.id} · ${e.active===false?'Inactive':'Active'}</span></div>
+        </div>
+        <span class="tag">${e.designation||'Unassigned'}</span>
+      </div>
+      <div class="edit-grid">
+        <div><label class="field-label">Department</label><input type="text" class="f-dept" value="${e.department||''}"></div>
+        <div><label class="field-label">Designation</label><input type="text" class="f-desig" value="${e.designation||''}"></div>
+        <div><label class="field-label">Shift start</label><input type="text" class="f-start" value="${e.shiftStart||''}" placeholder="09:30"></div>
+        <div><label class="field-label">Shift end</label><input type="text" class="f-end" value="${e.shiftEnd||''}" placeholder="18:30"></div>
+      </div>
+      <label class="field-label">Weekly off (comma-separated)</label>
+      <input type="text" class="f-off" value="${e.weeklyOff||''}" placeholder="Sunday">
+      <div class="actions-row">
+        <button class="small f-save">Save changes</button>
+        <button class="small f-toggle">${e.active===false?'Activate':'Deactivate'}</button>
+        <button class="small f-delete" style="color:var(--red);">Remove</button>
+      </div>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.emp-card').forEach(card => {
+    const id = card.dataset.id;
+    card.querySelector('.f-save').onclick = async (btn) => {
+      const b = card.querySelector('.f-save');
+      b.textContent = 'Saving…';
+      await api('updateEmployee', {
+        passcode: adminPasscode, id,
+        department: card.querySelector('.f-dept').value,
+        designation: card.querySelector('.f-desig').value,
+        shiftStart: card.querySelector('.f-start').value,
+        shiftEnd: card.querySelector('.f-end').value,
+        weeklyOff: card.querySelector('.f-off').value
+      });
+      b.textContent = 'Saved ✓';
+      setTimeout(()=>b.textContent='Save changes', 1200);
+    };
+    card.querySelector('.f-toggle').onclick = async () => {
+      const emp = allEmployees.find(e=>String(e.id)===String(id));
+      await api('updateEmployee', {passcode:adminPasscode, id, active: emp.active===false});
+      renderEmployeeList();
+    };
+    card.querySelector('.f-delete').onclick = async () => {
+      if(!confirm('Remove this employee permanently?')) return;
+      await api('deleteEmployee', {passcode:adminPasscode, id});
+      renderEmployeeList();
+    };
+  });
+}
+
+async function renderAttendanceView(){
+  const body = $('#adminBody');
+  const now = new Date();
+  const defaultMonth = now.toISOString().slice(0,7);
+  body.innerHTML = `
+    <div class="card">
+      <p class="eyebrow">Attendance records</p>
+      <h1>By month</h1>
+      <select class="month-picker" id="monthPick"></select>
+      <div id="attList" style="margin-top:14px;"></div>
+    </div>
+  `;
+  const picker = $('#monthPick');
+  let opts = '';
+  for(let i=0;i<12;i++){
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    const val = d.toISOString().slice(0,7);
+    const label = d.toLocaleString('default',{month:'long',year:'numeric'});
+    opts += `<option value="${val}" ${val===defaultMonth?'selected':''}>${label}</option>`;
+  }
+  picker.innerHTML = opts;
+  const load = async () => {
+    $('#attList').innerHTML = `<p class="empty">Loading…</p>`;
+    const r = await api('getAttendance', {passcode:adminPasscode, month:picker.value});
+    if(!r.success || !r.records.length){ $('#attList').innerHTML = `<p class="empty">No records for this month yet — check the full sheet named "Att_${picker.value}" in Google Sheets for the raw data.</p>`; return; }
+    $('#attList').innerHTML = r.records.map(rec => `
+      <div class="att-row">
+        <span><b>${rec.name}</b> <span class="l">(${rec.id})</span><br><span class="l">${rec.date}</span></span>
+        <span style="text-align:right;">In ${rec.checkIn||'–'}<br>Out ${rec.checkOut||'–'}<br><span class="l">${rec.status}</span></span>
+      </div>
+    `).join('');
+  };
+  picker.onchange = load;
+  load();
+}
+
+// ---------- ADD TO HOME SCREEN ----------
+function isStandalone(){
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+function isIOS(){
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+}
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  maybeShowInstallBanner();
+});
+window.addEventListener('appinstalled', () => { localStorage.setItem('installBannerDismissed','1'); const b=$('#installBanner'); if(b) b.remove(); });
+
+function maybeShowInstallBanner(){
+  if(isStandalone()) return;
+  if(localStorage.getItem('installBannerDismissed')) return;
+  if(document.getElementById('installBanner')) return;
+  if(deferredPrompt || isIOS()) showInstallBanner();
+}
+function showInstallBanner(){
+  const banner = document.createElement('div');
+  banner.id = 'installBanner';
+  banner.style.cssText = 'position:sticky;top:0;z-index:50;background:var(--ink);color:#fff;padding:10px 16px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:10px;';
+  if(deferredPrompt){
+    banner.innerHTML = `<span>Install this app on your phone for quick access</span><span style="display:flex;gap:6px;align-items:center;flex-shrink:0;"><button id="installGo" style="background:#fff;color:var(--ink);border:none;padding:6px 12px;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer;">Install</button><button id="installClose" style="background:transparent;border:none;color:#fff;font-size:18px;cursor:pointer;line-height:1;">&times;</button></span>`;
+  } else {
+    banner.innerHTML = `<span>Add to Home Screen: tap Share, then "Add to Home Screen"</span><button id="installClose" style="background:transparent;border:none;color:#fff;font-size:18px;cursor:pointer;line-height:1;flex-shrink:0;">&times;</button>`;
+  }
+  document.body.prepend(banner);
+  banner.querySelector('#installClose').onclick = () => { banner.remove(); localStorage.setItem('installBannerDismissed','1'); };
+  const goBtn = banner.querySelector('#installGo');
+  if(goBtn){
+    goBtn.onclick = async () => {
+      banner.remove();
+      if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; }
+    };
+  }
+}
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+window.addEventListener('load', () => setTimeout(maybeShowInstallBanner, 900));
+
+// init
+if(API_URL.indexOf('PASTE_YOUR')===0){
+  main.innerHTML = `<div class="card"><p class="eyebrow">Setup needed</p><h1>Connect your Google Sheet</h1><p class="sub">Open this file in a text editor, find <code>API_URL</code> near the top of the script, and paste in your deployed Apps Script Web App URL. See SETUP-GUIDE.md for the exact steps.</p></div>`;
+} else {
+  renderEmployeeHome();
+}
+</script>
+</body>
+</html>
